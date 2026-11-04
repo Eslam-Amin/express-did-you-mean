@@ -66,29 +66,31 @@ When developers or API clients hit an unregistered route that results in a `404 
 npm install express-did-you-mean
 ```
 
-*Peer dependency: `express >= 4.17.0` (supports Express 4 and Express 5).*
+_Peer dependency: `express >= 4.17.0` (supports Express 4 and Express 5)._
 
 ---
 
 ## Quick Start
 
 ```typescript
-import express from 'express';
-import { didYouMean } from 'express-did-you-mean';
+import express from "express";
+import { didYouMean } from "express-did-you-mean";
 
 const app = express();
 
 // 1. Register your application routes
-app.get('/api/v1/users', (req, res) => res.json({ users: [] }));
-app.post('/api/v1/users', (req, res) => res.status(201).json({ created: true }));
-app.get('/api/v1/users/:id', (req, res) => res.json({ id: req.params.id }));
-app.get('/api/v1/products', (req, res) => res.json({ products: [] }));
+app.get("/api/v1/users", (req, res) => res.json({ users: [] }));
+app.post("/api/v1/users", (req, res) =>
+  res.status(201).json({ created: true })
+);
+app.get("/api/v1/users/:id", (req, res) => res.json({ id: req.params.id }));
+app.get("/api/v1/products", (req, res) => res.json({ products: [] }));
 
 // 2. Attach didYouMean at the bottom of the middleware chain
 app.use(didYouMean());
 
 app.listen(3000, () => {
-  console.log('Server running on http://localhost:3000');
+  console.log("Server running on http://localhost:3000");
 });
 ```
 
@@ -122,21 +124,21 @@ flowchart TD
     Req[Incoming Request] --> RouterCheck{Route Matched?}
     RouterCheck -- Yes --> Handler[Route Handler (200 / 201)]
     RouterCheck -- No / 404 --> Middleware[didYouMean Middleware]
-    
+
     Middleware --> EnvCheck{Enabled in Environment?}
     EnvCheck -- No (Production) --> NextHandler[next() -> Standard Production 404]
-    
+
     EnvCheck -- Yes (Dev/Staging) --> Discovery{Routes in Cache?}
     Discovery -- Yes --> Ranker
     Discovery -- No --> Harvest[Harvest Routes]
-    
+
     Harvest --> SwaggerCheck{Swagger Spec Provided?}
     SwaggerCheck -- Yes --> ParseSwagger[Parse OpenAPI / Swagger Spec]
     SwaggerCheck -- No --> InspectExpress[Inspect Express Router Stack]
     ParseSwagger --> Merge[Merge & Supplement Routes]
     InspectExpress --> Merge
     Merge --> Cache[Cache Route Table]
-    
+
     Cache --> Ranker[Fuzzy Matcher & Ranker]
     Ranker --> Score[Normalize Path & Compare Methods]
     Score --> Format{Custom Formatter?}
@@ -152,23 +154,23 @@ flowchart TD
 
 Pass an options object to `didYouMean(options)`:
 
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `swaggerDoc` | `object \| string` | `undefined` | OpenAPI 2.0 or 3.x spec (parsed object, local file path, or URL). |
-| `discoveryStrategy` | `'swagger-first' \| 'swagger-only' \| 'express-only' \| 'combine'` | `'swagger-first'` | Strategy for resolving endpoints across the app. |
-| `maxSuggestions` | `number` | `3` | Maximum number of route suggestions to return. |
-| `threshold` | `number` | `0.4` | Minimum similarity score (0.0 to 1.0) required to include a route. |
-| `algorithm` | `'hybrid' \| 'levenshtein' \| 'jaro-winkler' \| 'dice'` | `'hybrid'` | Similarity metric used to rank path closeness. |
-| `enabled` | `boolean \| ((req: Request) => boolean)` | `process.env.NODE_ENV !== 'production'` | Explicit toggle or request-level predicate function. |
-| `enabledEnvironments` | `string[]` | `undefined` | Whitelist of `NODE_ENV` values where middleware is active (e.g. `['development', 'staging', 'test']`). |
-| `statusCode` | `number` | `404` | HTTP response status code. |
-| `formatResponse` | `(suggestions, req) => any` | Default JSON formatter | Custom response builder returning JSON serializable data. |
-| `onNotFound` | `(req, res, suggestions, next) => void` | `undefined` | Custom hook for full control over response, headers, or forwarding. |
-| `excludeRoutes` | `(string \| RegExp)[]` | `[]` | Routes or regex patterns to omit from suggestions (e.g. `['/health', /^\/_/ ]`). |
-| `includeMethods` | `HttpMethod[]` | `undefined` | Filter which HTTP methods should be suggested. |
-| `caseSensitive` | `boolean` | `false` | Whether path comparisons should be case-sensitive. |
-| `cacheRoutes` | `boolean` | `true` | Whether discovered routes are cached in memory. |
-| `includeMethodMismatches` | `boolean` | `true` | Prioritizes endpoints that match the exact path but support other HTTP methods. |
+| Option                    | Type                                                               | Default                                 | Description                                                                                            |
+| :------------------------ | :----------------------------------------------------------------- | :-------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| `swaggerDoc`              | `object \| string`                                                 | `undefined`                             | OpenAPI 2.0 or 3.x spec (parsed object, local file path, or URL).                                      |
+| `discoveryStrategy`       | `'swagger-first' \| 'swagger-only' \| 'express-only' \| 'combine'` | `'swagger-first'`                       | Strategy for resolving endpoints across the app.                                                       |
+| `maxSuggestions`          | `number`                                                           | `3`                                     | Maximum number of route suggestions to return.                                                         |
+| `threshold`               | `number`                                                           | `0.4`                                   | Minimum similarity score (0.0 to 1.0) required to include a route.                                     |
+| `algorithm`               | `'hybrid' \| 'levenshtein' \| 'jaro-winkler' \| 'dice'`            | `'hybrid'`                              | Similarity metric used to rank path closeness.                                                         |
+| `enabled`                 | `boolean \| ((req: Request) => boolean)`                           | `process.env.NODE_ENV !== 'production'` | Explicit toggle or request-level predicate function.                                                   |
+| `enabledEnvironments`     | `string[]`                                                         | `undefined`                             | Whitelist of `NODE_ENV` values where middleware is active (e.g. `['development', 'staging', 'test']`). |
+| `statusCode`              | `number`                                                           | `404`                                   | HTTP response status code.                                                                             |
+| `formatResponse`          | `(suggestions, req) => any`                                        | Default JSON formatter                  | Custom response builder returning JSON serializable data.                                              |
+| `onNotFound`              | `(req, res, suggestions, next) => void`                            | `undefined`                             | Custom hook for full control over response, headers, or forwarding.                                    |
+| `excludeRoutes`           | `(string \| RegExp)[]`                                             | `[]`                                    | Routes or regex patterns to omit from suggestions (e.g. `['/health', /^\/_/ ]`).                       |
+| `includeMethods`          | `HttpMethod[]`                                                     | `undefined`                             | Filter which HTTP methods should be suggested.                                                         |
+| `caseSensitive`           | `boolean`                                                          | `false`                                 | Whether path comparisons should be case-sensitive.                                                     |
+| `cacheRoutes`             | `boolean`                                                          | `true`                                  | Whether discovered routes are cached in memory.                                                        |
+| `includeMethodMismatches` | `boolean`                                                          | `true`                                  | Prioritizes endpoints that match the exact path but support other HTTP methods.                        |
 
 ---
 
@@ -179,22 +181,24 @@ Pass an options object to `didYouMean(options)`:
 Match custom API standards using `formatResponse`:
 
 ```typescript
-import express from 'express';
-import { didYouMean } from 'express-did-you-mean';
+import express from "express";
+import { didYouMean } from "express-did-you-mean";
 
 const app = express();
 
-app.use(didYouMean({
-  maxSuggestions: 3,
-  threshold: 0.4,
-  enabled: process.env.NODE_ENV !== 'production',
-  formatResponse: (suggestions, req) => ({
-    statusCode: 404,
-    error: 'Not Found',
-    message: `Cannot ${req.method} ${req.path}`,
-    didYouMean: suggestions // [{ method: 'GET', path: '/api/v1/users', score: 0.88 }]
+app.use(
+  didYouMean({
+    maxSuggestions: 3,
+    threshold: 0.4,
+    enabled: process.env.NODE_ENV !== "production",
+    formatResponse: (suggestions, req) => ({
+      statusCode: 404,
+      error: "Not Found",
+      message: `Cannot ${req.method} ${req.path}`,
+      didYouMean: suggestions // [{ method: 'GET', path: '/api/v1/users', score: 0.88 }]
+    })
   })
-}));
+);
 ```
 
 ### 2. OpenAPI / Swagger Document Integration
@@ -202,21 +206,25 @@ app.use(didYouMean({
 Pass a parsed OpenAPI object, a local file path, or an HTTP URL:
 
 ```typescript
-import swaggerDocument from './swagger.json';
+import swaggerDocument from "./swagger.json";
 
-app.use(didYouMean({
-  swaggerDoc: swaggerDocument,
-  discoveryStrategy: 'swagger-first', // Uses Swagger spec, supplements with Express routes
-  threshold: 0.35,
-}));
+app.use(
+  didYouMean({
+    swaggerDoc: swaggerDocument,
+    discoveryStrategy: "swagger-first", // Uses Swagger spec, supplements with Express routes
+    threshold: 0.35
+  })
+);
 ```
 
 Or load dynamically from a local file or remote endpoint:
 
 ```typescript
-app.use(didYouMean({
-  swaggerDoc: './docs/openapi.json', // or 'https://api.example.com/openapi.json'
-}));
+app.use(
+  didYouMean({
+    swaggerDoc: "./docs/openapi.json" // or 'https://api.example.com/openapi.json'
+  })
+);
 ```
 
 ### 3. Method Mismatch Detection
@@ -250,18 +258,22 @@ When a client hits a path with the wrong HTTP method (e.g. `POST /api/v1/users` 
 If you want custom logging, metrics tracking, or header customization:
 
 ```typescript
-app.use(didYouMean({
-  onNotFound: (req, res, suggestions, next) => {
-    // Log route suggestion telemetry
-    logger.warn(`404 on ${req.method} ${req.path}. Top suggestion: ${suggestions[0]?.path}`);
+app.use(
+  didYouMean({
+    onNotFound: (req, res, suggestions, next) => {
+      // Log route suggestion telemetry
+      logger.warn(
+        `404 on ${req.method} ${req.path}. Top suggestion: ${suggestions[0]?.path}`
+      );
 
-    res.setHeader('X-Route-Suggestions', suggestions.length.toString());
-    res.status(404).json({
-      error: 'Resource not found',
-      closestMatches: suggestions
-    });
-  }
-}));
+      res.setHeader("X-Route-Suggestions", suggestions.length.toString());
+      res.status(404).json({
+        error: "Resource not found",
+        closestMatches: suggestions
+      });
+    }
+  })
+);
 ```
 
 ### 5. Standalone Utilities
@@ -276,13 +288,13 @@ import {
   levenshteinSimilarity,
   jaroWinklerSimilarity,
   diceSimilarity
-} from 'express-did-you-mean';
+} from "express-did-you-mean";
 
 // Inspect an Express application
 const routes = extractExpressRoutes(app);
 
 // Fuzzy rank routes manually
-const suggestions = rankRoutes('GET', '/usrs', routes, { threshold: 0.5 });
+const suggestions = rankRoutes("GET", "/usrs", routes, { threshold: 0.5 });
 ```
 
 ---
@@ -328,5 +340,3 @@ npm run test:coverage
 MIT © [Eslam Amin](https://github.com/Eslam-Amin)
 
 ---
-
-npm-recovery-claim: eslam-amin - 2026-10-31
